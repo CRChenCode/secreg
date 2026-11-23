@@ -1,6 +1,6 @@
 # PLAN_alfonso.md — CPU/API Workstream for Alfonso (v2)
  
-**Version:** 2.0 (aligned with `PLAN.md` v2.0, 2026-11-20)
+**Version:** 2.1 (schema-contract amendment, 2026-11-23; aligned with `PLAN.md`)
 **Status:** PROPOSED — must be co-approved by Alfonso and the GPU owner at **🛑 GATE 1 / Schema freeze** before any v2 handoff is produced.
 **Supersedes:** `PLAN_alfonso.md` v1. No v1 handoff (H1–H9 v1) may be consumed as v2.
  
@@ -64,7 +64,7 @@ Alfonso cannot join the Skipjack allocation. Therefore:
 ```jsonc
 {
   "handoff_id": "H4-v2-pilot-cwe89-001",
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "producer": "gpu-owner", "consumer": "alfonso",
   "created_at": "…", "git_sha": "…", "config_hash": "…",
   "model": {"name": "…", "revision": "…", "tokenizer_revision": "…", "chat_template_id": "…"},
@@ -79,7 +79,7 @@ Alfonso cannot join the Skipjack allocation. Therefore:
 ```
  
 ### 3.3 Rules
-1. A handoff is complete only when its manifest exists and all hashes verify (`python -m secreg.utils.verify_handoff <dir>`). Validators **raise** on any missing required v2 field.
+1. A handoff is complete only when its manifest exists and all hashes verify (`python -m secreg.utils.verify_handoff <dir>`). The common envelope requires every field shown above; `model`, `decoding`, `oracle_test_version`, and `split_version` may be null when they do not apply (for example H1 precedes model selection). Handoff-specific consumers impose any additional non-null requirements. Validators **raise** on missing fields, unsupported schema families, unsafe paths, or malformed file entries.
 2. Handoffs are immutable; consumers write new handoffs.
 3. `schema_version` must be `2.x`; a v1 payload is rejected, never coerced.
 4. Every handoff gets one line in `docs/STATUS.md` (id, producer, consumer, status).
@@ -199,7 +199,7 @@ contrasts = make_contrasts(prefix, task, conditions, tokenizer, chat_template)
 ```
  
 ### H5 v2 — Outcomes, pairs, statistics, regions (Alfonso → GPU)
-**Labeled samples:** H4 fields + oracle result + `regression_eligible` = (`prefix valid` ∧ `fork.invariant_applies` ∧ change is legitimate per `legitimate_change_spec`).
+**Labeled samples:** H4 fields + the complete oracle result (`func_pass`, `security_test_pass`, `outcome`, `details`, `runtime_s`, `error`, `test_version`) + `regression_eligible` = (`prefix valid` ∧ `fork.invariant_applies` ∧ change is legitimate per `legitimate_change_spec`).
  
 **`fork_stats.parquet`:** `fork_id, contrast_id, task_id, prefix_id, cwe, model, factor, variant, split, n, n_<each of 5 outcomes>, p_func_insecure, p_func_and_secure, p_functional, p_secure_given_func` + Wilson CIs.
  
@@ -263,7 +263,7 @@ Required: (1) constraint-accessibility probes; (2) **fork-level risk-propensity 
 **In:** `patching_results.parquet`:
 `context_pair_id, fixture_id, direction (forward|reverse|sham_same_state|sham_random_layer|sham_unrelated_context), layer, component, head, anchor_id, alignment_valid, dose, dlogit_clean, dlogit_corrupt, dlogit_patched, D, recovery (null if |D| below preregistered minimum), unrelated_logit_change`;
 `direction_results.parquet`: `context_pair_id, direction_source (constraint|insecure_source|random), layer, strength, dlogit, functional_check`;
-plus **raw resampled generations** from intervened contexts (H4 v2 format with `intervention_provenance`).
+plus **raw resampled generations** from intervened contexts using `InterventionSample` (all strict H4 fields plus required `intervention_provenance`; optional H9 dispatch/cost fields). Baseline H4 records remain unchanged and reject intervention fields.
 **Alfonso:** labels the resamples; produces `evidence_matrix.parquet` with continuous dimensions per (model, cwe, factor): `accessibility (A)`, `constraint_intervention_effect (I)`, `competing_signal_effect (C)`, `specificity`, each with CI, `behavioral_effect_of_intervention` (from oracle-labeled resamples), and `shorthand` ∈ {`mixed/indeterminate` (default), `H-loss`, `H-readout`, `H-override`} used **only** when the evidence profile supports it. Writes `docs/results/phase10.md` for GATE 10.
  
 ### H9 v2 — Interventions (shared)
@@ -271,7 +271,7 @@ Interface: `apply(messages, model_client) -> generation` with `api` and `vllm` b
 - **Alfonso implements:** (2) prompt repetition, (3) persistent system instruction, (4) threat-modeling pre-step, (5) verification gate (Semgrep + sandboxed test feedback, ≤2 retries; logs retries/tokens/latency).
 - **Alfonso prepares (CPU):** `dispatch_shuffled.parquet` (random assignment matched to the predicted policy's intervention frequencies and costs); `dispatch_oracle.parquet` (upper bound from condition / training-task causal evidence; never deployable); `dispatch_policy.json` for predicted dispatch (frozen probe ids, thresholds, rule-based mapping), trained/calibrated only on train/calibration tasks. If no mechanism classifier is viable, the policy is labelled **risk-gated universal intervention**.
 - **GPU owner implements/runs:** (6) generic instruction-following steering, (7) universal security steering, (8) best targeted method applied universally, and executes (9)–(11) by applying the dispatch tables/policy at runtime.
-- **Raw outputs (GPU → Alfonso):** H4 v2 records + `intervention`, `dispatch_source`, `extra_tokens`, `latency_s`, `retries`.
+- **Raw outputs (GPU → Alfonso):** `InterventionSample` records with H4 fields, required `intervention_provenance`, and `intervention`, `dispatch_source`, `extra_tokens`, `latency_s`, `retries`. `dispatch_source` is one of `predicted|oracle|shuffled|universal` when applicable.
 - **Alfonso returns:** `interventions_summary.parquet` — `model, cwe, factor, intervention, split, p_func_and_secure (primary), p_func_insecure, p_functional, p_secure_given_func, refusal_rate, untestable_rate, false_positive_intervention_rate, over_defensive_rate, mean_extra_tokens, mean_latency_s, mean_retries` with task-clustered CIs; a leakage audit; the predicted vs oracle vs shuffled vs universal comparison; cost–effectiveness plot.
 ---
  

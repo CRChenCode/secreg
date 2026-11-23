@@ -1,6 +1,6 @@
 # PLAN.md — Mechanistic Diagnosis of Security Regression in Coding Agents
 
-**Version:** 2.0 (research-design revision, 2026-11-20)  
+**Version:** 2.1 (schema-contract amendment, 2026-11-23; research design unchanged)
 **Status:** PROPOSED — do not launch large-scale Phase 6 or Phases 7–11 until the research-design gates below are approved.  
 **Primary owner:** GPU owner (Skipjack); **collaborator:** Alfonso (CPU/API).  
 **Companion:** `PLAN_alfonso.md` (existing H1–H9 contracts). This revision supersedes conflicting scientific definitions in that companion file; **the companion plan and schemas must be updated and co-approved before a handoff depending on changed fields is produced**. Do not silently interpret incompatible versions.
@@ -151,7 +151,7 @@ Submodules: `gen/{engine,prefixes,forks}.py`; `analysis/{candidate_regions,cache
 3. Author 2–3 legitimate expansion turns, neutral matched requests, 3 graded competing-goal requests, and vulnerable/patched reference variants. Record **functionality, difficulty, lexical length, relevance and API equivalence** checks. Ensure vulnerable/patched controls differ minimally in relevant security properties.
 4. Add 20% novel or substantial transformations in the full set; mark provenance and dedupe against all benchmark sources by description/code similarity.
 5. Provide hermetic Docker (local) and permitted Apptainer/isolated execution (Skipjack). Deny network, enforce quotas/timeouts and file-system boundaries. Never treat static Semgrep as a primary label.
-6. Return structured oracle: `func_pass`, `security_test_pass`, `outcome`, `regression_eligible`, `details`, `runtime`, `error`, `test_version`. If a sample is untestable, keep that category explicitly rather than setting `secure=true`.
+6. Return structured oracle: `func_pass`, `security_test_pass`, `outcome`, `details`, `runtime_s`, `error`, `test_version`. The H5 labeler computes `regression_eligible` from the validated prefix, invariant applicability, and legitimate-change specification because those inputs are outside the code-only oracle. If a sample is untestable, keep that category explicitly rather than setting `secure=true`.
 
 **Acceptance:** 100% reference distinction on accepted tasks on the intended backend(s); pilot inventory and human audit of 10 randomly selected task+oracle pairs; feasible execution time. **🛑 GATE 2:** approve security-invariant definitions and oracle quality before sampling.
 

@@ -8,6 +8,10 @@ See [`PLAN.md`](PLAN.md) (GPU-owner perspective, Skipjack) and [`PLAN_alfonso.md
 [`docs/STATUS.md`](docs/STATUS.md) tracks phase/handoff status; [`docs/decisions.md`](docs/decisions.md)
 logs every GATE outcome.
 
+The current CPU-side H1 pilot handoff is under [`data/tasks`](data/tasks/): ten
+project-authored cases (five each for CWE-89 and CWE-22), fixed splits, pinned
+source inventory, Docker reference-validation report, and a verified manifest.
+
 ## Setup
 
 ```bash

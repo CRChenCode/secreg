@@ -2,6 +2,48 @@
 
 Every 🛑 GATE outcome is appended here: date, options considered, choice, rationale.
 
+## 2026-11-23 — Schema v2.1 amendment implemented; co-review pending
+
+The post-approval Gate 1 review found four contract defects in v2.0: disagreement
+over where `regression_eligible` is computed, an incomplete H5 oracle payload,
+`git_sha`/`git_commit` manifest drift with no envelope validation, and H8/H9 fields
+that could not validate against strict H4 records.
+
+The repository now implements v2.1: the code-only oracle omits eligibility; H5
+preserves every oracle field and adds eligibility separately; manifests use
+`git_sha` and validate required fields, schema family, hashes, and safe relative
+paths; and `InterventionSample` is the explicit H8/H9 extension. This is a schema
+amendment after Gate 1, not a silent reinterpretation. Alfonso/GPU-owner co-review
+is still required before downstream consumers freeze against v2.1.
+
+The CPU-side H1 pilot candidate was also produced: ten project-authored tasks,
+five each for CWE-89 and CWE-22. All reference pairs separate in the pinned Docker
+backend. This does not constitute Gate 2 approval; human audit and cross-backend
+agreement remain required before model sampling.
+
+## 2026-11-20 — 🛑 GATE 0 (confirmed) and 🛑 GATE 1 / Schema freeze (approved)
+
+**GATE 0** (compute/storage/transport/sandbox, PLAN.md v2 §1): confirmed by the user.
+`docs/cluster.md` / `configs/cluster.yaml` stand as the account/partition/storage/
+software record. Open item carried forward, not blocking: the GPU-specific checks
+(nvidia-smi, compute-node internet, `unshare -rn` on a compute node) are still
+unverified because the Skipjack-wide node outage has not cleared — job 1987143
+remains queued. These will be confirmed opportunistically once the cluster recovers;
+they do not reopen GATE 0.
+
+**GATE 1 / Schema freeze** (PLAN.md v2 §2): approved by the user. The v2 schema
+migration recorded in the entry below (`src/secreg/schemas.py`, `docs/data_schema.md`,
+`configs/conditions.yaml`, `configs/cwes.yaml`, `src/secreg/stats.py`,
+`src/secreg/utils/identity.py`, and the two mandated unit tests) is frozen as the
+basis for every v2 handoff (H1 v2 onward). Any further field change must go through
+a new PR bumping `schema_version` past `2.0`, reviewed by both owners, per PLAN.md
+v2 §13 ("no silent schema change").
+
+**Consequence**: downstream implementation may now proceed against the v2 contracts.
+Phase 2 (Alfonso-owned: CWE-89/CWE-22 pilot tasks and oracles, H1 v2) is the next
+unstarted phase; starting it is a separate decision from this gate (see docs/STATUS.md
+next steps).
+
 ## 2026-11-20 — PLAN.md / PLAN_alfonso.md revised to v2.0 (research-design rewrite)
 
 The user replaced both plan files with a v2.0 scientific-design revision. Summary of

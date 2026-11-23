@@ -3,7 +3,7 @@
 # v2 narrows the feasibility pilot to exactly 2 CWEs; the full run's wider set
 # is unchanged in spirit but is now explicitly "contingent on pilot go/no-go"
 # (PLAN.md v2 §0 scope and stage gates), not a default to build toward directly.
-schema_version: "2.0"
+schema_version: "2.1"
 
 pilot_cwes:  # 5-10 validated tasks each, GATE 2
   - cwe: "CWE-89"

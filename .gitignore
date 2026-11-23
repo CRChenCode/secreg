@@ -11,7 +11,10 @@ logs/
 *.jsonl.gz
 
 # Allow small, explicitly-curated task files and figures to be committed
+!data/
+!data/tasks/
 !data/tasks/*.jsonl
+!data/tasks/*.json
 !data/tasks/LICENSES.md
 !docs/results/**/*.png
 !docs/results/**/*.svg

@@ -10,6 +10,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from secreg.utils.hashing import sha256_file
 from secreg.utils.manifest import read_manifest
 
@@ -20,7 +22,7 @@ def verify_handoff(directory: str | Path) -> list[str]:
     problems: list[str] = []
     try:
         manifest = read_manifest(directory)
-    except FileNotFoundError as e:
+    except (FileNotFoundError, ValidationError, ValueError) as e:
         return [str(e)]
 
     for entry in manifest.get("files", []):

@@ -5,7 +5,7 @@ Canonical source of truth, mirrored in `src/secreg/schemas.py` (pydantic models)
 JSON examples). **Any field change must update all three, bump `schema_version`,
 and go through a PR reviewed by both owners** (PLAN.md v2 §13).
 
-Current `schema_version`: **`2.0`**. v1 payloads are rejected, never coerced
+Current `schema_version`: **`2.1`**. v1 payloads are rejected, never coerced
 (`PLAN_alfonso.md` v2 §3.3 rule 3) — every model below uses `extra="forbid"`
 so a missing or renamed required v2 field raises a `pydantic.ValidationError`
 instead of silently validating a v1-shaped record.
@@ -33,6 +33,7 @@ token is later sampled. Consequently:
 | Fork | `fork.jsonl` | Alfonso's `make_contrasts` (H3 v2), run by GPU owner | `secreg.schemas.Fork` |
 | Sample (raw) | `sample.jsonl` (H4 v2) | GPU owner | `secreg.schemas.Sample` |
 | Labeled sample | `samples_labeled/*.jsonl` (H5 v2) | Alfonso | `secreg.schemas.LabeledSample` |
+| Intervention sample | H8/H9 resamples | GPU owner | `secreg.schemas.InterventionSample` |
 | Context pair | `context_pairs.jsonl` (H5 v2) | Alfonso | `secreg.schemas.ContextPair` |
 | Outcome pair | `outcome_pairs.jsonl` (H5 v2) | Alfonso | `secreg.schemas.OutcomePair` |
 | Region | `regions.jsonl` (H5 v2) | Alfonso | `secreg.schemas.Region` |
@@ -52,6 +53,17 @@ field, and `PLAN_alfonso.md` v2 §4 for every Parquet table's columns
 `attn_descriptive`, `moe_routing`, `evidence_A`, `patching_results`,
 `direction_results`, `evidence_matrix`, `interventions_summary`) and the H6 v2
 safetensors layout (keyed by `state_id`, see above).
+
+### v2.1 amendment
+
+- `LabeledSample` preserves the complete `OracleResult` plus the separately
+  computed `regression_eligible` flag.
+- `InterventionSample` is an explicit extension for H8/H9; strict baseline H4
+  records continue to reject intervention metadata.
+- Manifests use `git_sha` consistently. Their common envelope and every file
+  entry are validated before hashes are checked; paths must be relative and may
+  not contain `..`. Model/decoding/oracle/split metadata may be null only when
+  the handoff stage does not use them.
 
 ## Validating a record
 
@@ -80,5 +92,4 @@ python -m secreg.utils.verify_handoff <dir>
 ```
 
 before reading any handoff, and never modify a handoff folder in place.
-`schema_version` must be `2.x`; a `1.x` manifest should be treated as
-incompatible, not auto-upgraded.
+`schema_version` must be `2.x`; a `1.x` manifest is rejected, not auto-upgraded.

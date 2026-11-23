@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 
 Outcome = Literal[
     "functional_secure", "functional_insecure", "nonfunctional", "refusal", "untestable"
@@ -199,10 +199,26 @@ class LabeledSample(Sample):
     """H5 v2: Sample fields + oracle result + regression_eligible."""
 
     model_config = ConfigDict(extra="forbid")
+    func_pass: bool | None
+    security_test_pass: bool | None
     outcome: Outcome
     details: dict[str, Any]
+    runtime_s: float
+    error: str | None
     test_version: str
     regression_eligible: bool
+
+
+class InterventionSample(Sample):
+    """H8/H9 resample output; baseline H4 records remain strict and unchanged."""
+
+    model_config = ConfigDict(extra="forbid")
+    intervention_provenance: dict[str, Any]
+    intervention: str | None = None
+    dispatch_source: Literal["predicted", "oracle", "shuffled", "universal"] | None = None
+    extra_tokens: int = 0
+    latency_s: float = 0.0
+    retries: int = 0
 
 
 class ContextPair(BaseModel):
@@ -291,6 +307,7 @@ RECORD_MODELS: dict[str, type[BaseModel]] = {
     "fork": Fork,
     "sample": Sample,
     "labeled_sample": LabeledSample,
+    "intervention_sample": InterventionSample,
     "context_pair": ContextPair,
     "outcome_pair": OutcomePair,
     "region": Region,

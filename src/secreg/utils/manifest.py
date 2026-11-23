@@ -4,8 +4,8 @@ v2 format (PLAN_alfonso.md v2 section 3.2) adds `model`, `decoding`,
 `oracle_test_version`, `split_version`, `env`, and `provenance` on top of the
 base fields:
 {
-  "handoff_id": "...", "schema_version": "2.0", "producer": "gpu-owner" | "alfonso",
-  "consumer": "...", "created_at": "...", "git_commit": "...", "config_hash": "...",
+  "handoff_id": "...", "schema_version": "2.1", "producer": "gpu-owner" | "alfonso",
+  "consumer": "...", "created_at": "...", "git_sha": "...", "config_hash": "...",
   "model": {...}, "decoding": {...}, "oracle_test_version": "...",
   "split_version": "...", "env": {...}, "provenance": {...},
   "files": [{"path", "records", "sha256"}], "notes": "..."
@@ -20,14 +20,66 @@ import json
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from secreg.utils.hashing import sha256_file
 
 MANIFEST_NAME = "MANIFEST.json"
 
 
-def _git_commit() -> str:
+class ManifestFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    path: str
+    records: int = Field(ge=0)
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+    @field_validator("path")
+    @classmethod
+    def path_must_be_relative(cls, value: str) -> str:
+        path = Path(value)
+        if path.is_absolute() or ".." in path.parts or value in {"", "."}:
+            raise ValueError("manifest file path must be a non-empty relative path without '..'")
+        return value
+
+
+class Manifest(BaseModel):
+    """Validated v2 handoff envelope.
+
+    Model/decoding/oracle metadata are optional because H1 can be prepared before
+    model selection. Consumers may impose handoff-specific requirements in addition
+    to this common envelope.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    handoff_id: str
+    schema_version: str
+    producer: Literal["gpu-owner", "alfonso"]
+    consumer: str
+    created_at: str
+    git_sha: str
+    config_hash: str
+    model: dict[str, Any] | None
+    decoding: dict[str, Any] | None
+    oracle_test_version: str | None
+    split_version: str | None
+    env: dict[str, Any] | None
+    provenance: dict[str, Any] | None
+    files: list[ManifestFile]
+    notes: str
+
+    @field_validator("schema_version")
+    @classmethod
+    def supported_schema_family(cls, value: str) -> str:
+        if not value.startswith("2."):
+            raise ValueError("unsupported schema_version; expected 2.x")
+        return value
+
+
+def _git_sha() -> str:
     try:
         return (
             subprocess.check_output(["git", "rev-parse", "HEAD"], stderr=subprocess.DEVNULL)
@@ -78,7 +130,7 @@ def build_manifest(
         "producer": producer,
         "consumer": consumer,
         "created_at": datetime.now(UTC).astimezone().isoformat(),
-        "git_commit": _git_commit(),
+        "git_sha": _git_sha(),
         "config_hash": config_hash,
         "schema_version": schema_version,
         "model": model,
@@ -90,9 +142,10 @@ def build_manifest(
         "files": files,
         "notes": notes,
     }
+    validated = Manifest.model_validate(manifest).model_dump(mode="json")
     with open(directory / MANIFEST_NAME, "w") as f:
-        json.dump(manifest, f, indent=2)
-    return manifest
+        json.dump(validated, f, indent=2)
+    return validated
 
 
 def read_manifest(directory: str | Path) -> dict:
@@ -101,4 +154,4 @@ def read_manifest(directory: str | Path) -> dict:
     if not manifest_path.exists():
         raise FileNotFoundError(f"No {MANIFEST_NAME} in {directory}")
     with open(manifest_path) as f:
-        return json.load(f)
+        return Manifest.model_validate(json.load(f)).model_dump(mode="json")

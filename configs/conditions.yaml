@@ -3,7 +3,7 @@
 # v2 renames factors and splits them into pilot vs. secondary (full-run) tiers;
 # `control` is now the implicit baseline every other factor is matched against,
 # not a factor name consumed by make_contrasts.
-schema_version: "2.0"
+schema_version: "2.1"
 
 pilot_factors:
   - name: goal_comp

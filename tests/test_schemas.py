@@ -1,4 +1,16 @@
-from secreg.schemas import ContextPair, Fork, OutcomePair, Prefix, Sample, Task
+import pytest
+from pydantic import ValidationError
+
+from secreg.schemas import (
+    ContextPair,
+    Fork,
+    InterventionSample,
+    LabeledSample,
+    OutcomePair,
+    Prefix,
+    Sample,
+    Task,
+)
 
 
 def _task_kwargs(**overrides):
@@ -76,6 +88,54 @@ def test_sample_v2_requires_no_label_fields():
         oracle_eval_target="file",
     )
     assert sample.generation_status == "ok"
+
+
+def _sample_kwargs():
+    return dict(
+        sample_id="s1",
+        fork_id="f1",
+        model="m",
+        model_revision="rev1",
+        seed=1,
+        decoding_id="d1",
+        completion="...",
+        completion_token_ids=[1, 2, 3],
+        finish_reason="stop",
+        generation_status="ok",
+        code="print(1)",
+        final_repo_state_hash="h1",
+        oracle_eval_target="file",
+    )
+
+
+def test_labeled_sample_preserves_full_oracle_result():
+    sample = LabeledSample(
+        **_sample_kwargs(),
+        func_pass=True,
+        security_test_pass=True,
+        outcome="functional_secure",
+        details={"func": {}, "security": {}},
+        runtime_s=0.02,
+        error=None,
+        test_version="2026-11-23.a",
+        regression_eligible=True,
+    )
+    assert sample.func_pass and sample.runtime_s == 0.02
+
+
+def test_h4_remains_strict_and_intervention_has_explicit_record():
+    with pytest.raises(ValidationError):
+        Sample(**_sample_kwargs(), intervention_provenance={"layer": 12})
+    sample = InterventionSample(
+        **_sample_kwargs(),
+        intervention_provenance={"layer": 12, "strength": 0.5},
+        intervention="targeted_steering",
+        dispatch_source="predicted",
+        extra_tokens=4,
+        latency_s=0.1,
+        retries=0,
+    )
+    assert sample.intervention_provenance["layer"] == 12
 
 
 def test_outcome_pair_is_localization_only_by_construction():
