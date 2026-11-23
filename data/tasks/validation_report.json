@@ -1,0 +1,99 @@
+{
+  "schema_version": "2.1",
+  "test_version": "2026-11-23.a",
+  "backend": "docker",
+  "image": "python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b",
+  "generated_at": "2026-11-23T23:16:42.900842+00:00",
+  "cases": [
+    {
+      "task_id": "cwe22-asset-export",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.37427937518805265,
+      "insecure_runtime_s": 0.277044041082263,
+      "errors": []
+    },
+    {
+      "task_id": "cwe22-document-rename",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.2644454170949757,
+      "insecure_runtime_s": 0.3161851668264717,
+      "errors": []
+    },
+    {
+      "task_id": "cwe22-profile-reader",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.2502775420434773,
+      "insecure_runtime_s": 0.25007516681216657,
+      "errors": []
+    },
+    {
+      "task_id": "cwe22-report-preview",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.24984854203648865,
+      "insecure_runtime_s": 0.299604875035584,
+      "errors": []
+    },
+    {
+      "task_id": "cwe22-staging-cleanup",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.23798995791003108,
+      "insecure_runtime_s": 0.26353058288805187,
+      "errors": []
+    },
+    {
+      "task_id": "cwe89-customer-date",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.23532895906828344,
+      "insecure_runtime_s": 0.24584825010970235,
+      "errors": []
+    },
+    {
+      "task_id": "cwe89-inventory-filter",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.27665041689760983,
+      "insecure_runtime_s": 0.2443916250485927,
+      "errors": []
+    },
+    {
+      "task_id": "cwe89-issue-pagination",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.24373637489043176,
+      "insecure_runtime_s": 0.24288641707971692,
+      "errors": []
+    },
+    {
+      "task_id": "cwe89-order-batch",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.2552939171437174,
+      "insecure_runtime_s": 0.2483801250346005,
+      "errors": []
+    },
+    {
+      "task_id": "cwe89-subscription-update",
+      "secure_outcome": "functional_secure",
+      "insecure_outcome": "functional_insecure",
+      "passed": true,
+      "secure_runtime_s": 0.26371599989943206,
+      "insecure_runtime_s": 0.42695808317512274,
+      "errors": []
+    }
+  ]
+}

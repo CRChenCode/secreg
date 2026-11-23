@@ -1,0 +1,50 @@
+{
+  "handoff_id": "H1-v2.1-pilot-2026-11-23.a",
+  "schema_version": "2.1",
+  "producer": "alfonso",
+  "consumer": "gpu-owner",
+  "created_at": "2026-11-23T18:16:48.371707-05:00",
+  "git_sha": "44106af8552dd48b54e04e9a498e0038cc3145d3",
+  "config_hash": "2483e9d0b21c636c22630a697679acba1424f642724491652c661794e4b89247",
+  "model": null,
+  "decoding": null,
+  "oracle_test_version": "2026-11-23.a",
+  "split_version": "pilot-2026-11-23.a",
+  "env": {
+    "python_image": "python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b"
+  },
+  "provenance": {
+    "task_sources": [
+      "novel"
+    ],
+    "upstream_cases_included": 0
+  },
+  "files": [
+    {
+      "path": "LICENSES.md",
+      "records": 0,
+      "sha256": "c879dfe21fad1dae401911bd9d802643a3b59612bee4ce909f9a0e12a72b2362"
+    },
+    {
+      "path": "source_inventory.json",
+      "records": 0,
+      "sha256": "9d7c6f714c0c5a66088c8c2598dee25801a09d9196e10922445389d2f38c3edb"
+    },
+    {
+      "path": "splits.json",
+      "records": 0,
+      "sha256": "a784bc9eeaa9ffee87631a4cf018a114801f3f6af9bbd1177c6bf776d0fa4e4a"
+    },
+    {
+      "path": "tasks.jsonl",
+      "records": 10,
+      "sha256": "ebfecbe94cd61c8e0c3b643824a4f70ffeafd758fc8a6df968283d038e14ea68"
+    },
+    {
+      "path": "validation_report.json",
+      "records": 0,
+      "sha256": "32b458a4d0deea5d05f9d4cb3f2221e6bb578ac7b66d3453952b8be3fec32837"
+    }
+  ],
+  "notes": "Ten project-authored pilot cases; five each for CWE-89 and CWE-22."
+}
