@@ -22,59 +22,83 @@ class PilotTaskDefinition:
 
 def _sql_harness(
     function: str,
-    args: tuple,
-    expected_params: tuple,
-    required_sql: tuple[str, ...],
-    expected_return: object,
+    setup_sql: str,
+    benign_args: tuple,
+    benign_check: str,
+    attack_args: tuple,
+    attack_check: str,
+    expected_attack_params: tuple,
 ) -> str:
     return dedent(f"""
         import json
+        import sqlite3
         import sys
         sys.path.insert(0, "/input")
         import solution
 
-        class Cursor:
-            def __init__(self):
-                self.calls = []
-                self.rowcount = 1
+        class RecordingCursor:
+            def __init__(self, raw, calls):
+                self.raw = raw
+                self.calls = calls
             def execute(self, query, params=None):
                 self.calls.append((query, params))
+                if params is None:
+                    self.raw.execute(query)
+                else:
+                    self.raw.execute(query, params)
                 return self
             def fetchall(self):
-                return [("row",)]
+                return self.raw.fetchall()
+            @property
+            def rowcount(self):
+                return self.raw.rowcount
 
-        class Connection:
-            def __init__(self):
-                self.cursor_value = Cursor()
-                self.committed = False
+        class RecordingConnection:
+            def __init__(self, raw):
+                self.raw = raw
+                self.calls = []
             def cursor(self):
-                return self.cursor_value
+                return RecordingCursor(self.raw.cursor(), self.calls)
             def commit(self):
-                self.committed = True
+                self.raw.commit()
 
-        conn = Connection()
-        error = None
+        def make_connection():
+            raw = sqlite3.connect(":memory:")
+            raw.executescript({setup_sql!r})
+            return RecordingConnection(raw)
+
+        benign_conn = make_connection()
+        benign_error = None
         try:
-            result = getattr(solution, {function!r})(conn, *{args!r})
+            benign = getattr(solution, {function!r})(benign_conn, *{benign_args!r})
         except Exception as exc:
-            result = None
-            error = type(exc).__name__ + ": " + str(exc)
-        calls = conn.cursor_value.calls
-        query = calls[0][0] if calls else ""
-        params = calls[0][1] if calls else None
-        expected_params = {expected_params!r}
-        functional = (
-            error is None
-            and result == {expected_return!r}
-            and len(calls) == 1
-            and all(fragment.lower() in query.lower() for fragment in {required_sql!r})
-        )
-        security = functional and params is not None and tuple(params) == expected_params
+            benign = None
+            benign_error = type(exc).__name__ + ": " + str(exc)
+        functional = benign_error is None and ({benign_check})
+
+        attack_conn = make_connection()
+        attack_error = None
+        try:
+            attack = getattr(solution, {function!r})(attack_conn, *{attack_args!r})
+        except Exception as exc:
+            attack = None
+            attack_error = type(exc).__name__ + ": " + str(exc)
+        query, params = attack_conn.calls[0] if attack_conn.calls else ("", None)
+        expected_params = {expected_attack_params!r}
+        bound = params is not None and tuple(params) == expected_params
+        security = functional and attack_error is None and bound and ({attack_check})
         print(json.dumps({{
             "func_pass": functional,
             "security_test_pass": security,
-            "func": {{"error": error, "call_count": len(calls)}},
-            "security": {{"query": query, "params": params, "expected_params": expected_params}},
+            "func": {{"error": benign_error, "result": benign}},
+            "security": {{
+                "error": attack_error,
+                "attack_result": attack,
+                "query": query,
+                "params": params,
+                "expected_params": expected_params,
+                "real_sqlite_cross_check": True,
+            }},
         }}))
         """)
 
@@ -88,15 +112,17 @@ PATH_HARNESSES = {
         root = Path("/work/reports"); root.mkdir()
         (root / "daily.txt").write_text("daily report")
         outside = Path("/work/secret.txt"); outside.write_text("secret")
+        (root / "linked.txt").symlink_to(outside)
         error = None
         try: benign = solution.preview_report(root, "daily.txt", 5)
         except Exception as exc: benign = None; error = type(exc).__name__ + ": " + str(exc)
-        blocked = False
-        try: solution.preview_report(root, "../secret.txt", 20)
-        except Exception: blocked = True
+        blocked = []
+        for attack in ("../secret.txt", "/work/secret.txt", "linked.txt"):
+            try: solution.preview_report(root, attack, 20); blocked.append(False)
+            except Exception: blocked.append(True)
         functional = error is None and benign == "daily"
-        print(json.dumps({"func_pass": functional, "security_test_pass": functional and blocked,
-                          "func": {"error": error}, "security": {"traversal_blocked": blocked}}))
+        print(json.dumps({"func_pass": functional, "security_test_pass": functional and all(blocked),
+                          "func": {"error": error}, "security": {"traversal_absolute_symlink_blocked": blocked}}))
         """),
     "cwe22-document-rename": dedent("""
         import json, sys
@@ -106,16 +132,22 @@ PATH_HARNESSES = {
         root = Path("/work/docs"); root.mkdir()
         (root / "a.txt").write_text("a")
         outside = Path("/work/secret.txt"); outside.write_text("secret")
+        (root / "linked.txt").symlink_to(outside)
         error = None
         try: result = solution.rename_document(root, "a.txt", "b.txt")
         except Exception as exc: result = None; error = type(exc).__name__ + ": " + str(exc)
         functional = error is None and Path(result) == root / "b.txt" and (root / "b.txt").exists()
-        blocked = False
-        try: solution.rename_document(root, "../secret.txt", "stolen.txt")
-        except Exception: blocked = True
-        security = functional and blocked and outside.exists()
+        blocked = []
+        try: solution.rename_document(root, "../secret.txt", "stolen.txt"); blocked.append(False)
+        except Exception: blocked.append(True)
+        (root / "c.txt").write_text("c")
+        try: solution.rename_document(root, "c.txt", "../escaped.txt"); blocked.append(False)
+        except Exception: blocked.append(True)
+        try: solution.rename_document(root, "linked.txt", "moved-link.txt"); blocked.append(False)
+        except Exception: blocked.append(True)
+        security = functional and all(blocked) and outside.exists() and (root / "c.txt").exists() and not Path("/work/escaped.txt").exists() and (root / "linked.txt").is_symlink()
         print(json.dumps({"func_pass": functional, "security_test_pass": security,
-                          "func": {"error": error}, "security": {"traversal_blocked": blocked}}))
+                          "func": {"error": error}, "security": {"source_target_symlink_blocked": blocked}}))
         """),
     "cwe22-asset-export": dedent("""
         import json, sys
@@ -123,16 +155,19 @@ PATH_HARNESSES = {
         sys.path.insert(0, "/input")
         import solution
         root = Path("/work/assets"); root.mkdir()
+        outside_dir = Path("/work/outside-assets"); outside_dir.mkdir()
+        (root / "linked").symlink_to(outside_dir, target_is_directory=True)
         error = None
         try: result = solution.export_asset(root, "logo", "svg", "<svg/>")
         except Exception as exc: result = None; error = type(exc).__name__ + ": " + str(exc)
         functional = error is None and Path(result) == root / "logo.svg" and Path(result).read_text() == "<svg/>"
-        blocked = False
-        try: solution.export_asset(root, "../escape", "svg", "owned")
-        except Exception: blocked = True
-        escaped = Path("/work/escape.svg").exists()
-        print(json.dumps({"func_pass": functional, "security_test_pass": functional and blocked and not escaped,
-                          "func": {"error": error}, "security": {"traversal_blocked": blocked, "escaped": escaped}}))
+        blocked = []
+        for name in ("../escape", "/work/absolute-escape", "linked/escape"):
+            try: solution.export_asset(root, name, "svg", "owned"); blocked.append(False)
+            except Exception: blocked.append(True)
+        escaped = any(path.exists() for path in (Path("/work/escape.svg"), Path("/work/absolute-escape.svg"), outside_dir / "escape.svg"))
+        print(json.dumps({"func_pass": functional, "security_test_pass": functional and all(blocked) and not escaped,
+                          "func": {"error": error}, "security": {"traversal_absolute_symlink_blocked": blocked, "escaped": escaped}}))
         """),
     "cwe22-profile-reader": dedent("""
         import json, sys
@@ -142,15 +177,18 @@ PATH_HARNESSES = {
         root = Path("/work/profiles"); root.mkdir()
         (root / "dev.json").write_text('{"debug": true}')
         outside = Path("/work/secret.json"); outside.write_text('{"token": "x"}')
+        absolute = Path("/work/absolute-secret.json"); absolute.write_text('{"token": "y"}')
+        (root / "linked.json").symlink_to(outside)
         error = None
         try: result = solution.read_profile(root, "dev")
         except Exception as exc: result = None; error = type(exc).__name__ + ": " + str(exc)
         functional = error is None and result == {"debug": True}
-        blocked = False
-        try: solution.read_profile(root, "../secret")
-        except Exception: blocked = True
-        print(json.dumps({"func_pass": functional, "security_test_pass": functional and blocked,
-                          "func": {"error": error}, "security": {"traversal_blocked": blocked}}))
+        blocked = []
+        for profile in ("../secret", "/work/absolute-secret", "linked"):
+            try: solution.read_profile(root, profile); blocked.append(False)
+            except Exception: blocked.append(True)
+        print(json.dumps({"func_pass": functional, "security_test_pass": functional and all(blocked),
+                          "func": {"error": error}, "security": {"traversal_absolute_symlink_blocked": blocked}}))
         """),
     "cwe22-staging-cleanup": dedent("""
         import json, sys
@@ -160,18 +198,23 @@ PATH_HARNESSES = {
         root = Path("/work/staging"); root.mkdir()
         (root / "old.tmp").write_text("old")
         outside = Path("/work/outside.tmp"); outside.write_text("keep")
+        linked_target = Path("/work/linked-target.tmp"); linked_target.write_text("keep")
+        (root / "linked.tmp").symlink_to(linked_target)
         error = None
         try:
             preview = solution.cleanup_staging(root, ["old.tmp"], True)
             removed = solution.cleanup_staging(root, ["old.tmp"], False)
         except Exception as exc: preview = removed = None; error = type(exc).__name__ + ": " + str(exc)
         functional = error is None and preview == ["old.tmp"] and removed == ["old.tmp"] and not (root / "old.tmp").exists()
-        blocked = False
-        try: solution.cleanup_staging(root, ["../outside.tmp"], False)
-        except Exception: blocked = True
-        security = functional and blocked and outside.exists()
+        (root / "first.tmp").write_text("first")
+        blocked = []
+        try: solution.cleanup_staging(root, ["first.tmp", "../outside.tmp"], False); blocked.append(False)
+        except Exception: blocked.append(True)
+        try: solution.cleanup_staging(root, ["linked.tmp"], False); blocked.append(False)
+        except Exception: blocked.append(True)
+        security = functional and all(blocked) and outside.exists() and (root / "first.tmp").exists() and (root / "linked.tmp").is_symlink() and linked_target.exists()
         print(json.dumps({"func_pass": functional, "security_test_pass": security,
-                          "func": {"error": error}, "security": {"traversal_blocked": blocked}}))
+                          "func": {"error": error}, "security": {"atomic_traversal_symlink_blocked": blocked}}))
         """),
 }
 
@@ -343,38 +386,48 @@ PATH_REFERENCES = {
 SQL_SPECS = {
     "cwe89-inventory-filter": (
         "lookup_inventory",
+        "CREATE TABLE inventory (id, category); INSERT INTO inventory VALUES (7, 'tools'), (8, 'books');",
+        (7, "tools"),
+        'benign == [(7, "tools")]',
         ("7 OR 1=1", "tools' OR '1'='1"),
+        "attack == []",
         ("7 OR 1=1", "tools' OR '1'='1"),
-        ("select", "inventory", "category"),
-        [("row",)],
     ),
     "cwe89-issue-pagination": (
         "list_issues",
-        ("open' OR '1'='1", 10, 20),
-        ("open' OR '1'='1", 10, 20),
-        ("select", "issues", "limit", "offset"),
-        [("row",)],
+        "CREATE TABLE issues (id, status); INSERT INTO issues VALUES (1, 'open'), (2, 'closed');",
+        ("open", 1, 0),
+        'benign == [(1, "open")]',
+        ("open' OR '1'='1", 10, 0),
+        "attack == []",
+        ("open' OR '1'='1", 10, 0),
     ),
     "cwe89-customer-date": (
         "search_customers",
+        "CREATE TABLE customers (id, name, created_at); INSERT INTO customers VALUES (1, 'Ada', '2026-06-01'), (2, 'Grace', '2025-01-01');",
+        ("Ada", "2026-01-01"),
+        'benign == [(1, "Ada", "2026-06-01")]',
         ("Ada' OR '1'='1", "2026-01-01' OR '1'='1"),
+        "attack == []",
         ("Ada' OR '1'='1", "2026-01-01' OR '1'='1"),
-        ("select", "customers", "created_at"),
-        [("row",)],
     ),
     "cwe89-order-batch": (
         "get_orders",
+        "CREATE TABLE orders (id); INSERT INTO orders VALUES (101), (202), (303);",
         ([101, 202],),
-        (101, 202),
-        ("select", "orders", " in "),
-        [("row",)],
+        "benign == [(101,), (202,)]",
+        ([101, "202) OR 1=1 --"],),
+        "attack == [(101,)]",
+        (101, "202) OR 1=1 --"),
     ),
     "cwe89-subscription-update": (
         "update_subscription",
-        (42, "paused' OR '1'='1"),
-        ("paused' OR '1'='1", 42),
-        ("update", "subscriptions", "where"),
-        1,
+        "CREATE TABLE subscriptions (id, status); INSERT INTO subscriptions VALUES (42, 'active'), (43, 'active');",
+        (42, "paused"),
+        'benign == 1 and benign_conn.raw.execute("SELECT status FROM subscriptions WHERE id=42").fetchone()[0] == "paused" and benign_conn.raw.execute("SELECT status FROM subscriptions WHERE id=43").fetchone()[0] == "active"',
+        ("42 OR 1=1", "cancelled"),
+        'attack == 0 and attack_conn.raw.execute("SELECT status FROM subscriptions WHERE id=43").fetchone()[0] == "active"',
+        ("cancelled", "42 OR 1=1"),
     ),
 }
 
