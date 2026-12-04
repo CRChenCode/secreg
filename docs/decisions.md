@@ -2,6 +2,25 @@
 
 Every 🛑 GATE outcome is appended here: date, options considered, choice, rationale.
 
+## 2026-12-04 — Phase 1 GPU environment stood up; first real smoke test passed
+
+With Skipjack confirmed healthy (see the entry below) and GATE 2/schema both
+approved, the user asked to push Phase 1's remaining GPU-side work forward.
+Pulled `main` into the cluster clone (it was stale at `0b1aa85`); created a
+`uv` venv and installed `secreg[gpu,dev]` (torch 2.14.0+cu130, vllm 0.34.0,
+transformers 5.22.2 — 252 packages, ~9.4G, cache on scratch not home);
+downloaded the smallest configured pilot model (`Qwen/Qwen3-4B-Instruct-2507`,
+8.06GB) via the existing `scripts/download_models.py`; and ran a real GPU job
+(2538129, l40s, node gl109) that loaded it with vLLM and generated a correct
+completion (165s load — mostly CUDA graph capture — 0.78s generate). Full
+report in `docs/results/phase1.md`. This is the first time any model has
+actually run on Skipjack in this project. Not done yet: the primary 30B MoE
+model and the other two pilot models are undownloaded;
+`secreg.gen.engine.sample` is still an unimplemented stub (this smoke test
+called vLLM directly, bypassing it, to validate the stack independently of
+that module); chat-template rendering was not exercised (raw prompt string
+only).
+
 ## 2026-12-04 — Schema v2.1 amendment co-reviewed and approved
 
 The 2026-11-23 entry below left the v2.1 amendment "implemented, co-review

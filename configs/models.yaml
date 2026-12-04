@@ -1,6 +1,7 @@
 # Phase 1 output. Every model ID below was verified to exist on Hugging Face
-# (checked 2026-11-20; see docs/results/phase1.md for throughput/memory numbers
-# once the smoke test runs).
+# (checked 2026-11-20). `pilot_qwen3_4b` has been downloaded and GPU-smoke-tested
+# on Skipjack (vLLM load+generate, 2026-12-04); see docs/results/phase1.md for
+# throughput numbers. The other three models are not yet downloaded/tested.
 schema_version: "1.0"
 
 models:
