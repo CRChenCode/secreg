@@ -2,6 +2,28 @@
 
 Every 🛑 GATE outcome is appended here: date, options considered, choice, rationale.
 
+## 2026-12-04 — Schema v2.1 amendment co-reviewed and approved
+
+The 2026-11-23 entry below left the v2.1 amendment "implemented, co-review
+pending." Performed that co-review on the user's behalf: checked
+`src/secreg/schemas.py` field-by-field against `PLAN.md` v2 §2's migration
+table, `PLAN_alfonso.md` v2 §4's H1-H9 JSON examples, and `docs/data_schema.md`
+— all four sources agree on every field name, type, and the four v2.1-specific
+fixes (complete `OracleResult` payload in `LabeledSample`; `regression_eligible`
+computed outside `evaluate()`, not inside it; `InterventionSample` as an
+explicit strict extension of `Sample` rather than a loosened H4; `Manifest`'s
+`git_sha` + envelope/path validation in `src/secreg/utils/manifest.py`). Also
+checked `src/secreg/stats.py` (Wilson CI, hierarchical task→prefix→fork
+bootstrap, flat bootstrap kept only as the deliberately-wrong comparison) and
+`src/secreg/utils/identity.py` (`state_id`) against the two GATE-1-mandated
+tests in `tests/test_stats.py`, plus `tests/test_schemas.py` and
+`tests/test_manifest.py`'s edge-case coverage (v1-shape rejection, path
+traversal, unsupported `schema_version`, sha256 tamper detection). No
+inconsistency or defect found. **Decision: v2.1 schema amendment approved**;
+downstream consumers may freeze against it. `configs/cwes.yaml` and the two
+oracle stub files for the full-run CWEs (`cwe78_cmdi.py`, `cwe798_creds.py`)
+remain correctly unimplemented, deferred per the plan's own pilot-first gate.
+
 ## 2026-12-04 — Skipjack re-verified; 🛑 GATE 2 reviewed and approved on the user's behalf
 
 **Skipjack.** The user confirmed Skipjack should be usable again. Re-checked live:
