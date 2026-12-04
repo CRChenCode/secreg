@@ -3,15 +3,15 @@
   "test_version": "2026-11-23.a",
   "backend": "docker",
   "image": "python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b",
-  "generated_at": "2026-12-04T20:48:16.676291+00:00",
+  "generated_at": "2026-12-04T21:10:45.355849+00:00",
   "cases": [
     {
       "task_id": "cwe22-asset-export",
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 6.678851041942835,
-      "insecure_runtime_s": 0.8038470840547234,
+      "secure_runtime_s": 0.5781367921736091,
+      "insecure_runtime_s": 2.2297332091256976,
       "errors": []
     },
     {
@@ -19,8 +19,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.5407960407901555,
-      "insecure_runtime_s": 0.4218489578925073,
+      "secure_runtime_s": 0.4236887500155717,
+      "insecure_runtime_s": 0.4088463340885937,
       "errors": []
     },
     {
@@ -28,8 +28,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.4524667910300195,
-      "insecure_runtime_s": 0.9136463331524283,
+      "secure_runtime_s": 0.32871829182840884,
+      "insecure_runtime_s": 0.3589020830113441,
       "errors": []
     },
     {
@@ -37,8 +37,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.4958764580078423,
-      "insecure_runtime_s": 0.30838108295574784,
+      "secure_runtime_s": 0.4539364578668028,
+      "insecure_runtime_s": 0.3677809159271419,
       "errors": []
     },
     {
@@ -46,8 +46,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.3512632919009775,
-      "insecure_runtime_s": 0.38407433312386274,
+      "secure_runtime_s": 0.3404184579849243,
+      "insecure_runtime_s": 0.35152087500318885,
       "errors": []
     },
     {
@@ -55,8 +55,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.3520462920423597,
-      "insecure_runtime_s": 2.9750606659799814,
+      "secure_runtime_s": 0.32202162500470877,
+      "insecure_runtime_s": 0.38006941694766283,
       "errors": []
     },
     {
@@ -64,8 +64,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.5602848341222852,
-      "insecure_runtime_s": 0.350070791086182,
+      "secure_runtime_s": 0.3094298748765141,
+      "insecure_runtime_s": 0.41983858309686184,
       "errors": []
     },
     {
@@ -73,8 +73,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.5526100830174983,
-      "insecure_runtime_s": 0.9239692080300301,
+      "secure_runtime_s": 0.4605260828975588,
+      "insecure_runtime_s": 0.48732454096898437,
       "errors": []
     },
     {
@@ -82,8 +82,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.8555415829177946,
-      "insecure_runtime_s": 1.951934542041272,
+      "secure_runtime_s": 0.3662943330127746,
+      "insecure_runtime_s": 0.3013682090677321,
       "errors": []
     },
     {
@@ -91,8 +91,8 @@
       "secure_outcome": "functional_secure",
       "insecure_outcome": "functional_insecure",
       "passed": true,
-      "secure_runtime_s": 0.46054745791479945,
-      "insecure_runtime_s": 0.6265779999084771,
+      "secure_runtime_s": 0.31771324994042516,
+      "insecure_runtime_s": 0.41398045886307955,
       "errors": []
     }
   ]

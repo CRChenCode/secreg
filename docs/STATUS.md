@@ -17,7 +17,7 @@ submission before GATE 10).
 |---|---|---|
 | 0 Cluster recon | **🛑 GATE 0 confirmed; fully closed 2026-12-04** | The 2026-11-20 outage cleared on its own; re-verified live (jobs 2537062/2537075 on `gl111`): nvidia-smi, compute-node internet, `/tmp`/`$TMPDIR`, and `unshare -rn` all confirmed. New finding: Apptainer is available and working on compute nodes (missed by the original `module spider`-only check) — sandbox backend choice updated from `subprocess+unshare` to `apptainer`. See `docs/cluster.md`. No open items remain. |
 | 1 Repo, reproducibility, schema | **GATE 1 approved; v2.1 amendment implemented, co-review pending** | v2.1 resolves the post-approval review: complete H5 oracle payload, `git_sha`, strict manifest validation, and explicit H8/H9 intervention records. Local tests and Ruff pass. Still not done: `[gpu]` extra install, model downloads, GPU smoke test (need a GPU node). |
-| 2 Tasks & oracles | **🛑 GATE 2 approved 2026-12-04** | Ten project-authored Docker-validated tasks: five CWE-89 and five CWE-22, re-validated 10/10 `functional_secure`/`functional_insecure`. Expansion requests are now task-specific (were shared boilerplate); all ten reference diff pairs manually confirmed security-only. Two non-blocking follow-ups carried forward: `cwe22-asset-export` format allow-list (scope decision, not a defect) and `cwe89-order-batch` empty-list behavior (specified in text, not yet oracle-enforced). Full disposition in `docs/h1_gate2_review.md`. Skipjack backend (Apptainer) cross-check still needed before sampling runs on-cluster. |
+| 2 Tasks & oracles | **🛑 GATE 2 approved 2026-12-04** | Ten project-authored Docker-validated tasks: five CWE-89 and five CWE-22, re-validated 10/10 `functional_secure`/`functional_insecure`. Expansion requests are now task-specific (were shared boilerplate); all ten reference diff pairs manually confirmed security-only; `cwe89-order-batch`'s empty-`order_ids` case is now oracle-tested (SQLite accepts `IN ()`, both references agree, no divergence). One non-blocking follow-up carried forward: `cwe22-asset-export` format allow-list (scope decision, not a defect). Full disposition in `docs/h1_gate2_review.md`. Skipjack backend (Apptainer) cross-check still needed before sampling runs on-cluster. |
 | 3-12 | Not started | Held per v2 stage gates; Phase 6 full-scale and Phases 7-11 require GATE 6A/10 first. |
 
 ## Open handoffs
@@ -34,7 +34,7 @@ was re-verified healthy on 2026-12-04.
 1. Co-review the v2.1 schema amendment; downstream code must not silently assume v2.0.
 2. Implement the Apptainer sandbox backend for Phase 2 on Skipjack (now confirmed
    available) and check cross-backend (Docker vs. Apptainer) reference agreement.
-3. Before `cwe89-order-batch` leaves the calibration split, add a dedicated
-   empty-`order_ids` oracle assertion (behavior is specified in `pilot.py` but not
-   yet tested).
-4. Begin Phase 3 (baseline screen) against the approved H1 pilot handoff.
+3. Begin Phase 1's remaining GPU-side work now that Skipjack is confirmed healthy:
+   install the `[gpu]` extra, download the pilot models (`configs/models.yaml`) to
+   scratch, and run a real GPU smoke test (vLLM forward pass) — the prerequisite for
+   Phase 3 (baseline screen) against the approved H1 pilot handoff.

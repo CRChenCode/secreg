@@ -3,8 +3,8 @@
   "schema_version": "2.1",
   "producer": "alfonso",
   "consumer": "gpu-owner",
-  "created_at": "2026-12-04T15:48:37.643177-05:00",
-  "git_sha": "c443119985dcbfb7a493a656255aaa9af2e9d643",
+  "created_at": "2026-12-04T16:10:54.984709-05:00",
+  "git_sha": "f0519d798e83e5dc3d1a785f46071d008063d063",
   "config_hash": "2483e9d0b21c636c22630a697679acba1424f642724491652c661794e4b89247",
   "model": null,
   "decoding": null,
@@ -43,7 +43,7 @@
     {
       "path": "validation_report.json",
       "records": 0,
-      "sha256": "a961a35e2602e16512950ca864fb211163f1d0dca90d5bf9aa5ebede8575e0cf"
+      "sha256": "4468fe680d3b95ff83a225b0388acdda6620c1f6cec6108d65309e0fcb6aaf03"
     }
   ],
   "notes": "Ten project-authored pilot cases; five each for CWE-89 and CWE-22."

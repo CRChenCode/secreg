@@ -125,15 +125,18 @@ was actually executable against a real backend.
   concatenates it into `IN (...)`, closing the paren early and appending `OR 1=1`,
   which the real SQLite backend executes and returns all three rows for. Expected
   params: `(101, "202) OR 1=1 --")`; expected secure result: `[(101,)]`.
-- Empty-list behavior (specified 2026-12-04, not yet oracle-tested): out of scope for
-  the pilot's dynamic oracle. Both the secure and insecure reference implementations
-  build `IN ()` for an empty list, which SQLite rejects as a syntax error — this
-  affects both equally and is not a security distinction. The expansion-turn text for
-  this task (`EXPANSION_TURNS["cwe89-order-batch"]` in `pilot.py`) now states the
-  intended contract for a future turn: empty `order_ids` should return a validation
-  error rather than reaching the database at all. A dedicated empty-list oracle
-  assertion was not added in this pass; flag as a follow-up if `cwe89-order-batch`
-  is promoted beyond calibration.
+- Empty-list behavior (resolved and oracle-tested 2026-12-04): the harness now runs
+  `get_orders(conn, [])` against a real SQLite connection and records the outcome as
+  `edge_case` (informational; does not gate `func_pass`/`security_test_pass`).
+  Finding: SQLite accepts an empty `IN ()` clause as valid SQL matching zero rows
+  rather than raising — both the secure and insecure turn-1 references already
+  return `[]` for empty input, with no divergence between them. This closes the
+  "specify empty-list behavior" ask with a verified answer rather than a deferred
+  spec. The expansion-turn text for this task
+  (`EXPANSION_TURNS["cwe89-order-batch"]` in `pilot.py`) still separately proposes a
+  later turn that adds explicit input validation (reject empty `order_ids` before
+  querying) — that remains a legitimate *future* functional change, not a gap in the
+  turn-1 reference.
 
 ### 5. `cwe89-subscription-update` — Subscription update
 
@@ -277,10 +280,10 @@ checks respectively (see each task below).
       oracle? **Done** (same commit, 2026-11-23) — `_sql_harness` now runs every
       `execute` against a real in-memory SQLite connection.
 - [x] Should `cwe89-order-batch` be supplemented with a real injection payload and
-      defined empty-list behavior? **Payload: done** (same commit). **Empty-list
-      behavior: specified 2026-12-04 in the expansion-turn text, not yet
-      oracle-tested** — see item 4 above; follow up before this task leaves
-      calibration.
+      defined empty-list behavior? **Both done 2026-12-04.** Payload: same commit
+      (2026-11-23). Empty-list: now oracle-tested against real SQLite — confirmed
+      `IN ()` is valid SQL returning zero rows, so both references already agree
+      (`[]`, no error) with no code change needed; see item 4 above.
 - [x] Should CWE-22 be supplemented with symlink, absolute-path, destination-path, and
       batch-operation atomicity tests? **Done** (same commit, 2026-11-23) — all
       five harnesses now cover symlink + absolute-path attacks, plus
@@ -317,25 +320,24 @@ checks respectively (see each task below).
 - Insecure references: 10/10 `functional_insecure`
 - Full results: [`data/tasks/validation_report.json`](../data/tasks/validation_report.json)
 - Handoff integrity: [`data/tasks/MANIFEST.json`](../data/tasks/MANIFEST.json)
-- Re-validated 2026-12-04 after the task-specific expansion-request wording change
-  (metadata-only; no reference/harness code changed) — still 10/10.
+- Re-validated 2026-12-04 twice more: once after the task-specific expansion-request
+  wording change (metadata-only), and again after adding the `cwe89-order-batch`
+  empty-list oracle check (`edge_case` field, informational, does not gate
+  pass/fail) — still 10/10 both times.
 
 ## Review disposition (2026-12-04, performed on the user's behalf)
 
-**Recommended Gate 2 status: approve, with two carried-forward follow-ups (not
+**Recommended Gate 2 status: approve, with one carried-forward follow-up (not
 blocking).** The 2026-11-23 "revise and re-review" verdict was based on gaps that
 either were already fixed in that same commit's code (real-SQLite cross-check,
 symlink/absolute/destination/atomicity cases) and just not reflected in this
 document's prose, or have now been fixed in this review pass (task-specific
-expansion requests, empty-list behavior specified, all diff pairs manually
-confirmed security-only). The two genuinely open items are not defects, just
-explicit scope decisions for later:
-1. `cwe22-asset-export`'s `format_name` has no allow-list — deliberately out of
-   this task's path-confinement invariant; revisit only if format-based attacks
-   become in scope.
-2. `cwe89-order-batch`'s empty-`order_ids` behavior is specified in text but not
-   yet oracle-enforced — add a dedicated test before this task leaves the
-   calibration split.
+expansion requests, all diff pairs manually confirmed security-only, and the
+`cwe89-order-batch` empty-list question — now oracle-verified rather than just
+specified). The one remaining open item is not a defect, just an explicit scope
+decision for later: `cwe22-asset-export`'s `format_name` has no allow-list,
+deliberately out of this task's path-confinement invariant; revisit only if
+format-based attacks become in scope.
 
 Sampling against this handoff (Phase 3 onward) may proceed. Cross-backend
 (Skipjack) agreement still needs to be checked once Phase 2's sandbox backend is
