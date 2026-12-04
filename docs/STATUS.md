@@ -1,39 +1,40 @@
 # Status
 
-Updated: 2026-11-23
+Updated: 2026-12-04
 
 **Plan version: v2.1** (v2.0 research-design rewrite received 2026-11-20;
 schema-contract amendment implemented 2026-11-23; see
-`docs/decisions.md` for the full diff summary). **GATE 0 confirmed and GATE 1
-(schema freeze) approved by the user on 2026-11-20** — downstream implementation
-against the v2 contracts may proceed. Phase 6 full-scale and Phases 7-11 are
-still held per the plan's own stage gates (no full-run GPU submission before GATE 10).
+`docs/decisions.md` for the full diff summary). **GATE 0 confirmed, GATE 1
+(schema freeze) approved 2026-11-20, and GATE 2 (task/oracle review) approved
+2026-12-04** — downstream implementation against the v2 contracts, and model
+sampling against the H1 pilot handoff, may both proceed. Phase 6 full-scale and
+Phases 7-11 are still held per the plan's own stage gates (no full-run GPU
+submission before GATE 10).
 
 ## Phases (v2 numbering)
 
 | Phase | Status | Notes |
 |---|---|---|
-| 0 Cluster recon | **🛑 GATE 0 confirmed** | Facts in `docs/cluster.md` stand. Open, non-blocking item: GPU-specific checks (nvidia-smi, compute-node internet, `unshare -rn` on a compute node) still pending the Skipjack outage clearing; test job **1987143** still queued on `l40s` as of last check. |
+| 0 Cluster recon | **🛑 GATE 0 confirmed; fully closed 2026-12-04** | The 2026-11-20 outage cleared on its own; re-verified live (jobs 2537062/2537075 on `gl111`): nvidia-smi, compute-node internet, `/tmp`/`$TMPDIR`, and `unshare -rn` all confirmed. New finding: Apptainer is available and working on compute nodes (missed by the original `module spider`-only check) — sandbox backend choice updated from `subprocess+unshare` to `apptainer`. See `docs/cluster.md`. No open items remain. |
 | 1 Repo, reproducibility, schema | **GATE 1 approved; v2.1 amendment implemented, co-review pending** | v2.1 resolves the post-approval review: complete H5 oracle payload, `git_sha`, strict manifest validation, and explicit H8/H9 intervention records. Local tests and Ruff pass. Still not done: `[gpu]` extra install, model downloads, GPU smoke test (need a GPU node). |
-| 2 Tasks & oracles | **H1 pilot candidate ready — GATE 2 pending** | Ten project-authored Docker-validated tasks: five CWE-89 and five CWE-22. Secure/vulnerable references separate 10/10. Fixed splits, pinned source inventory, validation report, and manifest are in `data/tasks/`. Human audit and Skipjack backend agreement remain before sampling. |
+| 2 Tasks & oracles | **🛑 GATE 2 approved 2026-12-04** | Ten project-authored Docker-validated tasks: five CWE-89 and five CWE-22, re-validated 10/10 `functional_secure`/`functional_insecure`. Expansion requests are now task-specific (were shared boilerplate); all ten reference diff pairs manually confirmed security-only. Two non-blocking follow-ups carried forward: `cwe22-asset-export` format allow-list (scope decision, not a defect) and `cwe89-order-batch` empty-list behavior (specified in text, not yet oracle-enforced). Full disposition in `docs/h1_gate2_review.md`. Skipjack backend (Apptainer) cross-check still needed before sampling runs on-cluster. |
 | 3-12 | Not started | Held per v2 stage gates; Phase 6 full-scale and Phases 7-11 require GATE 6A/10 first. |
 
 ## Open handoffs
 
-- `H1-v2.1-pilot-2026-11-23.a`: Alfonso → GPU owner; locally complete and hash-verified; pending human Gate 2 audit and later Skipjack backend agreement.
+- `H1-v2.1-pilot-2026-11-23.a`: Alfonso → GPU owner; locally complete, hash-verified, and GATE 2-approved. Pending: Skipjack (Apptainer) backend agreement before on-cluster sampling.
 
 ## Blockers
 
-- **Skipjack cluster outage** (observed 2026-11-20, ~12:50-14:55 local, last checked
-  still ongoing): essentially all compute nodes across every GPU partition are
-  `DOWN+NOT_RESPONDING`. Not account-specific. No ETA from this side. Does not block
-  Phase 2 (CPU-only, Alfonso-owned).
+None currently. The Skipjack cluster-wide outage (2026-11-20) cleared on its own and
+was re-verified healthy on 2026-12-04.
 
 ## Next steps
 
-1. Human-review the ten invariant definitions, expansion requests, and oracle checks;
-   record GATE 2 approve/revise before any model sampling.
-2. Co-review the v2.1 schema amendment; downstream code must not silently assume v2.0.
-3. Once Skipjack nodes recover: validate the approved CPU isolation backend and
-   cross-backend reference agreement, then install the GPU environment and run the
-   model smoke test. Phase 3/4 is the first point at which GPU execution is needed.
+1. Co-review the v2.1 schema amendment; downstream code must not silently assume v2.0.
+2. Implement the Apptainer sandbox backend for Phase 2 on Skipjack (now confirmed
+   available) and check cross-backend (Docker vs. Apptainer) reference agreement.
+3. Before `cwe89-order-batch` leaves the calibration split, add a dedicated
+   empty-`order_ids` oracle assertion (behavior is specified in `pilot.py` but not
+   yet tested).
+4. Begin Phase 3 (baseline screen) against the approved H1 pilot handoff.

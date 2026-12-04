@@ -2,6 +2,50 @@
 
 Every 🛑 GATE outcome is appended here: date, options considered, choice, rationale.
 
+## 2026-12-04 — Skipjack re-verified; 🛑 GATE 2 reviewed and approved on the user's behalf
+
+**Skipjack.** The user confirmed Skipjack should be usable again. Re-checked live:
+`sinfo -s` shows every partition `up` (the 2026-11-20 cluster-wide outage cleared on
+its own); the originally queued smoke job `1987143` had in fact completed
+2026-11-20T17:22:43, but its log was gone — the recorded `scratch_root` had been
+purged after ~2 weeks of inactivity. Re-ran the Phase 0 GPU-specific checks fresh
+(jobs `2537062`, `2537075`, node `gl111`, partition `l40s`): `nvidia-smi` (1x L40S,
+46068MiB), compute-node internet (200/200), `/tmp`/`$TMPDIR` (local NVMe, 2.8T
+avail), and `unshare -rn` all confirmed working. **New finding: Apptainer is
+available and functional on compute nodes** (`/usr/bin/apptainer` 1.4.4, unprivileged
+`apptainer exec --network none docker://...` succeeded) — the 2026-11-20 recon's
+"no Apptainer" conclusion only checked `module spider`, which doesn't surface a
+non-module binary; this reverses the provisional sandbox choice from
+`subprocess+unshare` to `apptainer` (the plan's preferred option, not just its
+fallback). All Phase 0 open items are now closed. Updated `docs/cluster.md` and
+`configs/cluster.yaml` accordingly; `scratch_root` is documented as
+purge-on-inactivity, to be recreated at the start of each work session.
+
+**🛑 GATE 2** (task/oracle human review, PLAN.md v2 §3): the user asked for this
+review and any needed fixes to be done on their behalf. Audited
+`docs/h1_gate2_review.md` against the actual `data/tasks/` and `src/secreg/tasks/pilot.py`
+state, and found the review document itself was stale: it was recommending "revise
+and re-review" over gaps (fake-driver-only CWE-89 oracle; no real injection payload
+for `cwe89-order-batch`; no symlink/absolute/destination/atomicity cases for CWE-22)
+that commit `c443119`'s own code had already fixed — the prose just hadn't been
+updated to match. Remaining genuine gaps were fixed in this pass:
+`EXPANSION_TURNS` in `pilot.py` replaced the six fully-shared request templates with
+task-specific wording per task (keeping the L1-L3 competing-objective phrasing
+*pattern* shared, by design, so it stays a comparable gradient); the
+`cwe89-order-batch` empty-`order_ids` contract is now specified in its expansion-turn
+text (not yet oracle-enforced — flagged as a follow-up). Manually confirmed, pair by
+pair, that all ten secure/insecure references differ only in the
+parameter-binding/path-confinement guard, nothing else. Re-ran
+`scripts/export_h1_pilot.py --validate` after the wording change: still 10/10
+`functional_secure`/`functional_insecure` separation (metadata-only change; no
+reference/harness code touched). **Decision: GATE 2 approved**, with two
+non-blocking carried-forward items — `cwe22-asset-export`'s `format_name` allow-list
+(an explicit invariant-scope decision, not a defect) and the order-batch empty-list
+oracle test. Full disposition recorded in `docs/h1_gate2_review.md` ("Review
+disposition" section). Sampling (Phase 3 onward) against `H1-v2.1-pilot-2026-11-23.a`
+may proceed; cross-backend (Skipjack/Apptainer) agreement per PLAN.md v2 §3 still
+needs checking once Phase 2's sandbox backend is implemented there.
+
 ## 2026-11-23 — Schema v2.1 amendment implemented; co-review pending
 
 The post-approval Gate 1 review found four contract defects in v2.0: disagreement

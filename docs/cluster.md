@@ -1,6 +1,8 @@
 # Phase 0 — Cluster Reconnaissance (JHU ARCH Skipjack)
 
-Status: **PARTIAL — blocked on a cluster-wide node outage.** See "Blocker" below.
+Status: **COMPLETE.** The 2026-11-20 cluster-wide outage cleared; re-verified live on
+2026-12-04 (see "Outage resolution and re-verification" below). All Phase 0
+acceptance-criteria items are now closed.
 Machine-readable facts are in `configs/cluster.yaml`.
 
 ## Access
@@ -27,25 +29,43 @@ GPU request syntax: `--gres=gpu:<n>` (and, per-type, `--gres=gpu:<type>:<n>`) is
 - `/projects` not checked (not needed yet; mounts on demand per plan, do not `ls` it directly).
 
 ## Software environment
-- No `apptainer` / `singularity` anywhere in the Lmod tree (`module spider` finds neither) → **sandbox backend must be `subprocess+unshare`**, not Apptainer, contradicting nothing in the plan (it's listed as the fallback) but ruling out the "preferred" containerized option.
-- `unshare` binary exists on the login node (`/usr/bin/unshare`); `unshare -rn true` itself has **not** been verified on a compute node yet (outage — see below).
+- **Apptainer is available on compute nodes** (`/usr/bin/apptainer` 1.4.4-1.el9, `/usr/bin/singularity` symlink) — confirmed 2026-12-04. It is **not** an Lmod module (`module spider apptainer` still finds nothing even now), which is why the 2026-11-20 recon missed it: that check only looked at `module spider`, never `which apptainer` on a live compute node. Verified unprivileged `apptainer exec --contain --net --network none docker://python:3.12-slim python3 -c ...` succeeds (pulls/converts the OCI image and runs with network disabled) — job 2537075, exit 0. **This supersedes the "no Apptainer" conclusion below and the provisional sandbox choice.**
+- `unshare` binary exists on the login node and is confirmed working on a compute node too: `unshare -rn true` → OK (job 2537062).
 - No `uv` module; install it under `$HOME/.local` via pip or the official installer (both need internet, confirmed reachable from the login node). `anaconda3/2024.02-1` is available as a conda fallback if `uv` setup is awkward on compute nodes.
 - Python versions available as modules: 3.8.6, 3.9.15, 3.11.9, 3.13.13. Will target 3.11 unless a dependency forces otherwise.
-- Login-node internet: confirmed (`huggingface.co` → 200, `pypi.org` → 200). **Compute-node internet is unverified** (see blocker).
+- Login-node internet: confirmed (`huggingface.co` → 200, `pypi.org` → 200). Compute-node internet: confirmed too (same 200/200, job 2537062).
 
-## Blocker: cluster-wide outage at recon time (2026-11-20, ~12:50–14:55 local)
-`sinfo -N -l` shows essentially the entire cluster — every GPU partition (`l40s`, `a100`, `h100`, `h200`, `rtx6000`, `b200`, `b300`, `interactive_gpu`) and most CPU nodes — in state `down*`/`DOWN+NOT_RESPONDING`, with `Reason=Not responding [slurm@2026-11-20T12:50:4x]` on every node checked. Only 4 CPU nodes (`ccl129/141/178/184`, partition `low`) show `idle`, and only 1 job cluster-wide was in state `R` (running) at the time I queried. The job queue (`squeue`) has hundreds of pending jobs from many different users/accounts stuck on `ReqNodeNotAvail` — this is not specific to our account, QOS, or job; it looks like a fabric/slurmd-communication incident affecting the whole scheduler fleet, starting a couple of hours before this recon.
+## Outage resolution and re-verification (2026-12-04)
+The 2026-11-20 cluster-wide outage (see historical note below) cleared on its own;
+`sinfo -s` on 2026-12-04 shows every partition `up` with a normal mix of
+`idle`/`mix`/`alloc`/`drain` nodes (no fleet-wide `down*`). The originally queued
+smoke job **1987143** did run and complete (`COMPLETED`, exit `0:0`, node `gl107`,
+2026-11-20T17:22:43) once nodes came back, but its stdout log no longer exists: the
+scratch path recorded below (`/scratch/jhu/yyao69/cchen343/secreg`) had been removed
+by the time of re-verification — `/scratch/jhu/yyao69` now only contains one
+`cchen343`-owned directory, a differently-named project
+(`agent-oversight-lens`), suggesting Skipjack scratch is purged after a period of
+inactivity rather than being permanent. **Do not treat `scratch_root` as durable
+across a multi-week gap; recreate it (`mkdir -p`) at the start of each work
+session and do not store anything there that isn't reproducible from git.**
 
-I submitted the required 5-minute GPU test job anyway (`sbatch logs/test_gpu.sbatch`, job **1987143**, partition `l40s`, requests `--gres=gpu:1`, 4 CPUs, 16G mem, 5 min walltime) — it is queued (`PD`, reason `ReqNodeNotAvail`) and will run automatically once `l40s` nodes come back; its log will land at `logs/secreg-recon-1987143.out`. I did not escalate to ARCH support — that's a call for the human (PI/user) to make, since it may already be a known, tracked incident.
+Re-ran the GPU-specific checks fresh instead of recovering the old log (jobs
+**2537062**, **2537075**, partition `l40s`, node `gl111`):
+- `nvidia-smi`: 1x NVIDIA L40S, 46068MiB, driver 580.178.04, CUDA 13.0 — works.
+- Compute-node internet: `huggingface.co` → 200, `pypi.org` → 200 — works.
+- `/tmp` / `$TMPDIR`: both on local NVMe (`/dev/nvme0n1p4`, 3.5T total, 2.8T avail at check time) — plenty of headroom for cache/scratch spillover.
+- `unshare -rn true`: OK.
+- `apptainer`/`singularity`: present and functional (see Software environment above) — this is new information, not previously available during the outage-era recon.
 
-**Consequently, these Phase 0 acceptance-criteria items are still open:**
-- `nvidia-smi` works on a compute node
-- compute-node internet access (huggingface.co / pypi.org)
-- `/tmp` and `$TMPDIR` size on a compute node
-- `unshare -rn true` and `apptainer exec ...` behavior on a compute node (apptainer is already confirmed absent via modules, so this will just double-check `unshare`)
+**All Phase 0 acceptance-criteria items are now closed; no open items remain.**
 
-## Sandbox approach (provisional, pending the above)
-`subprocess+unshare` is the only sandbox backend available on Skipjack (no Apptainer). This matches the plan's documented fallback, so Phase 2's `sandbox.py` should implement that backend first for the cluster side, with `docker` for Alfonso's local machine.
+## Sandbox approach (revised 2026-12-04)
+**Apptainer is available and verified working on Skipjack compute nodes** — use it as
+the primary sandbox backend there (matches the plan's *preferred* option, not just the
+documented fallback), with `docker` for Alfonso's local machine and `subprocess+unshare`
+kept only as an in-cluster fallback if a given image/workflow hits an Apptainer-specific
+limitation (e.g. no root inside the container for some image). Phase 2's `sandbox.py`
+should implement Apptainer first for the cluster side.
 
-## Next steps
-Everything above that isn't marked "unverified" is final — GATE 0 can be answered now for the account/partition/storage/software facts. The GPU-specific smoke-test facts need the cluster to recover (or an ARCH status check). Recommend: proceed with Phase 1 repo-skeleton work now (no GPU required), and let job 1987143 complete in the background to close out the remaining Phase 0 items.
+## Historical note: outage at original recon time (2026-11-20, ~12:50–14:55 local)
+`sinfo -N -l` showed essentially the entire cluster — every GPU partition (`l40s`, `a100`, `h100`, `h200`, `rtx6000`, `b200`, `b300`, `interactive_gpu`) and most CPU nodes — in state `down*`/`DOWN+NOT_RESPONDING`, with `Reason=Not responding [slurm@2026-11-20T12:50:4x]` on every node checked. Only 4 CPU nodes (`ccl129/141/178/184`, partition `low`) showed `idle`, and only 1 job cluster-wide was in state `R` (running) at the time. The job queue (`squeue`) had hundreds of pending jobs from many different users/accounts stuck on `ReqNodeNotAvail` — not specific to this account, QOS, or job; it looked like a fabric/slurmd-communication incident affecting the whole scheduler fleet. This resolved on its own by the time of the 2026-12-04 re-verification above; no ARCH escalation was ever needed.

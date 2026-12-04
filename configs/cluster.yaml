@@ -1,10 +1,12 @@
 # Phase 0 output — JHU ARCH Skipjack cluster facts.
-# Status: PARTIAL. GPU test job (Phase 0 task 3) could not complete because the
-# cluster is experiencing a wide node outage at recon time (see docs/cluster.md).
-# Fields marked "UNVERIFIED (outage)" must be re-checked once nodes recover, before GATE 0 is closed.
+# Status: COMPLETE as of 2026-12-04 re-verification (see docs/cluster.md). The
+# 2026-11-20 outage cleared on its own; all previously "UNVERIFIED (outage)" fields
+# below were re-checked live on working compute nodes (jobs 2537062, 2537075) and
+# are now final.
 
 schema_version: "1.0"
 recon_date: "2026-11-20"
+reverified_date: "2026-12-04"
 
 login:
   host: login.arch.jhu.edu
@@ -37,13 +39,14 @@ timelimits:
   agentic: "7-00:00:00"
 
 sandbox:
-  apptainer_available: false     # `module spider apptainer` / `singularity`: not found anywhere in Lmod tree
-  unshare_available: true        # /usr/bin/unshare present on login node; `unshare -rn true` itself UNVERIFIED (outage) on a compute node
-  chosen_backend: "subprocess+unshare"   # only viable option until apptainer is confirmed absent on compute nodes too
+  apptainer_available: true      # /usr/bin/apptainer 1.4.4-1.el9 + singularity symlink, confirmed on compute node gl111 2026-12-04 (job 2537075); NOT an Lmod module (module spider still finds nothing), so the 2026-11-20 `module spider`-only check missed it
+  apptainer_verified_exec: true  # `apptainer exec --contain --net --network none docker://python:3.12-slim ...` ran successfully, exit 0 (job 2537075)
+  unshare_available: true        # /usr/bin/unshare present on login node; `unshare -rn true` confirmed OK on compute node gl111 2026-12-04 (job 2537062)
+  chosen_backend: "apptainer"    # preferred backend per PLAN.md now that it's confirmed available+working on Skipjack; subprocess+unshare kept as in-cluster fallback only
 
 internet_access:
   login_node: true                # huggingface.co -> 200, pypi.org -> 200 (checked from login03)
-  compute_node: "UNVERIFIED (outage)"   # could not run curl from a compute node; all GPU partitions down at recon time
+  compute_node: true              # huggingface.co -> 200, pypi.org -> 200, confirmed on compute node gl111 2026-12-04 (job 2537062)
 
 env_modules:
   python: ["3.8.6", "3.9.15", "3.11.9", "3.13.13"]
@@ -57,7 +60,18 @@ storage:
   scratch_project: {path: /scratch/jhu/yyao69/cchen343/secreg, created: true, created_at: "2026-11-20"}
   scratch_fs_total: "4.5P, 396T used cluster-wide, 9% utilization"
 
+gpu_smoke_test_2026_12_04:
+  jobs: [2537062, 2537075]
+  node: gl111
+  partition: l40s
+  gpu: "1x NVIDIA L40S, 46068MiB, driver 580.178.04, CUDA 13.0"
+  nvidia_smi: true
+  compute_node_internet: true
+  tmp_filesystem: "/dev/nvme0n1p4, 3.5T total, 2.8T avail at check time, local NVMe"
+  unshare_rn: true
+  apptainer_exec: true
+
 open_items:
-  - "Re-run Phase 0 task 3 (GPU test job, job id 1987143 on l40s, submitted 2026-11-20T14:53:16) once nodes recover: confirm nvidia-smi, compute-node internet, /tmp and $TMPDIR size, unshare -rn, apptainer absence."
   - "Confirm whether --gpus (as opposed to --gres=gpu:N) is also accepted; only --gres tested so far."
   - "Resolve PI account/group ambiguity: scratch PI dir /scratch/jhu/yyao69 is owned by user+group 'yyao69', separate from SLURM account 'yyao69_super' — both appear to map to the same PI (yyao69), kept as-is."
+  - "scratch_root was found deleted on 2026-12-04 after ~2 weeks of inactivity (recreated via mkdir -p); treat Skipjack scratch as purged-on-inactivity, not durable — do not store anything there that isn't reproducible from git/HF."
